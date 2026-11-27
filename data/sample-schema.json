@@ -1,0 +1,29 @@
+{
+  "contexts": [
+    {
+      "id": "ctx_thuvien",
+      "title": "Case Study Mẫu: Quản lý Thư viện",
+      "subtitle": "Ví dụ mở rộng ngân hàng câu hỏi bằng Import JSON",
+      "code": "package thuvien;\n\npublic class Sach {\n    private String maSach;\n    protected String tenSach;\n    public static int demSach = 0;\n\n    public Sach(String maSach, String tenSach) {\n        this.maSach = maSach;\n        this.tenSach = tenSach;\n        demSach++;\n    }\n\n    public String getMaSach() { return maSach; }\n}"
+    }
+  ],
+  "questions": [
+    {
+      "id": "custom_q1",
+      "topic": "Phạm vi truy cập",
+      "difficulty": "Cơ bản",
+      "type": "case-study",
+      "contextId": "ctx_thuvien",
+      "question": "Từ một lớp `Main` nằm ở package khác (`app`), cách nào để lấy mã sách của đối tượng `Sach s`?",
+      "codeSnippet": "Sach s = new Sach(\"S01\", \"Lap trinh Java\");",
+      "options": [
+        "s.maSach",
+        "s.getMaSach()",
+        "Sach.maSach",
+        "Sach.getMaSach()"
+      ],
+      "correctIndex": 1,
+      "explanation": "Đáp án B đúng vì `getMaSach()` là phương thức `public` non-static, gọi qua đối tượng `s`. A sai vì `maSach` là `private`. C và D sai vì cả hai không phải `static`."
+    }
+  ]
+}

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trắc Nghiệm OOP Java • CT176</title>
+  <meta name="description" content="Hệ thống ôn thi trắc nghiệm Lập trình Hướng đối tượng với Java (CT176)" />
+
+  <!-- Monospace font for Java code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Highlight.js (Light & Dark themes toggled dynamically) -->
+  <link id="hljs-theme-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <link id="hljs-theme-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/java.min.js"></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ==================== HEADER (Clean XHH Style) ==================== -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-wrapper" id="btnBrandTop" style="cursor: pointer;">
+        <div class="brand-icon">OOP</div>
+        <div>
+          <h1 class="brand-title">Trắc Nghiệm Lập Trình Hướng Đối Tượng (CT176)</h1>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button type="button" class="btn-icon" id="btnOpenSettings" title="Cài đặt chế độ &amp; bộ lọc" aria-label="Cài đặt">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="btn-icon" id="btnOpenImport" title="Thêm câu hỏi (Import JSON)" aria-label="Import JSON">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="btn-icon" id="btnHistory" title="Lịch sử làm bài" aria-label="Lịch sử làm bài">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="btn-icon" id="themeToggle" title="Giao diện Sáng/Tối" aria-label="Giao diện Sáng/Tối">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="main-wrapper">
+
+    <!-- Deck / Case Study Selector Grid (Screenshot 2 Style) -->
+    <section class="deck-selector-section" aria-label="Chọn bộ đề ôn tập">
+      <div class="deck-selector-header">
+        <div class="deck-selector-title">
+          <span>Chọn bộ đề / Case Study</span>
+          <span class="badge badge-primary" id="activeDeckBadge">Đang chọn</span>
+        </div>
+        <div class="deck-selector-actions">
+          <button type="button" class="btn-subtle hidden" id="btnWrongDeck">
+            Ôn câu hay sai (<span id="wrongCountText">0</span>)
+          </button>
+          <button type="button" class="btn-subtle" id="btnToggleDeckList">Thu gọn</button>
+        </div>
+      </div>
+      <div class="deck-grid" id="deckGrid">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Action & Status Bar (Exact XHH Screenshot 1 Style) -->
+    <section class="exam-bar" aria-label="Trạng thái và điều khiển bài thi">
+      <div class="timer-box" id="timerBox">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span id="timerDisplay">30:00</span>
+        <button type="button" class="btn-subtle" id="btnToggleTimer">Tạm dừng</button>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-label">
+          <span id="progressLabelText">Tiến độ</span>
+          <span id="progressCount">0/20</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="exam-controls-right">
+        <div class="btn-toggle-group">
+          <button type="button" class="btn-toggle active" id="btnViewList" title="Xem dạng danh sách cuộn">Danh sách</button>
+          <button type="button" class="btn-toggle" id="btnViewFocus" title="Xem từng câu (Split-View)">Từng câu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Score & Results Banner (Shown after submission) -->
+    <section class="score-banner" id="scoreBanner" style="display: none;" aria-label="Kết quả bài thi">
+      <div class="score-top-row">
+        <div class="score-display-ring">
+          <div class="score-val" id="scoreVal">0.0</div>
+          <div class="score-max">thang điểm 10</div>
+        </div>
+
+        <div class="score-info">
+          <div class="score-grade" id="scoreGrade">Hoàn thành</div>
+          <div class="score-summary-grid">
+            <div class="score-chip chip-correct">Đúng: <span id="statCorrect">0/0</span></div>
+            <div class="score-chip chip-wrong">Sai: <span id="statWrong">0</span></div>
+            <div class="score-chip chip-unanswered">Chưa làm: <span id="statUnanswered">0</span></div>
+            <div class="score-chip">Thời gian: <span id="statTime">00:00</span></div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="btn btn-secondary hidden" id="btnRetrySessionWrong">Làm lại câu sai</button>
+          <button type="button" class="btn btn-primary" id="btnRetake">Làm lại bài</button>
+        </div>
+      </div>
+
+      <!-- Topic Analytics Breakdown -->
+      <div class="topic-analytics" id="topicAnalyticsWrap">
+        <div class="topic-analytics-title">Tỷ lệ đúng theo từng mảng kiến thức</div>
+        <div class="topic-analytics-grid" id="topicAnalyticsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Review Filter Bar (Shown after submission) -->
+    <div class="filter-bar" id="filterBar" style="display: none;">
+      <span class="filter-label">Lọc:</span>
+      <button type="button" class="filter-btn active" data-filter="all">Tất cả</button>
+      <button type="button" class="filter-btn" data-filter="wrong">Chỉ câu sai</button>
+      <button type="button" class="filter-btn" data-filter="correct">Chỉ câu đúng</button>
+      <button type="button" class="filter-btn" data-filter="unanswered">Chưa làm</button>
+      <button type="button" class="filter-btn" data-filter="flagged">Đã đánh dấu</button>
+    </div>
+
+    <!-- Main Content Layout: Questions (+ Split-View Code) + Sticky Question Palette -->
+    <div class="quiz-content-layout" id="quizContentLayout">
+
+      <!-- Left: Questions Area (supports both List Mode and Focus/Split-View Mode) -->
+      <div class="questions-column" id="questionsColumn">
+        <!-- Shared Case Study Code Panel (shown when deck/question has contextId) -->
+        <section class="code-panel hidden" id="caseCodePanel" aria-label="Mã nguồn Java Case Study">
+          <div class="code-panel-header">
+            <div class="code-panel-meta">
+              <div class="code-panel-title" id="caseCodeTitle">Ngữ cảnh Java</div>
+              <div class="code-panel-sub" id="caseCodeSubtitle"></div>
+            </div>
+            <div class="code-panel-actions">
+              <button type="button" class="btn-subtle" id="btnFontDec" title="Giảm cỡ chữ">A-</button>
+              <button type="button" class="btn-subtle" id="btnFontInc" title="Tăng cỡ chữ">A+</button>
+              <button type="button" class="btn-subtle" id="btnCopyCaseCode">Copy</button>
+              <button type="button" class="btn-subtle" id="btnToggleCodeCollapse">Thu gọn</button>
+            </div>
+          </div>
+          <div class="code-panel-body" id="caseCodeBody">
+            <pre><code id="caseCodeElement" class="language-java"></code></pre>
+          </div>
+        </section>
+
+        <!-- Questions Container -->
+        <div class="questions-container" id="questionsContainer">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+
+      <!-- Right Sticky Sidebar: Palette Grid (Exact XHH Screenshot 1 Style) -->
+      <aside class="quiz-sidebar" id="quizSidebar" aria-label="Bảng câu hỏi">
+        <div class="sidebar-card">
+          <div class="palette-header">
+            <span class="palette-title" id="paletteTitle">Danh sách câu</span>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span class="badge badge-primary" id="answeredCountBadge">0/20</span>
+              <button type="button" class="btn-close mobile-only" id="btnCloseSidebar" aria-label="Đóng">&times;</button>
+            </div>
+          </div>
+
+          <div class="palette-legend">
+            <div class="legend-item"><span class="legend-dot dot-answered"></span> Đã chọn</div>
+            <div class="legend-item"><span class="legend-dot dot-unanswered"></span> Chưa chọn</div>
+            <div class="legend-item"><span class="legend-dot dot-flagged"></span> Đã đánh dấu</div>
+            <div class="legend-item"><span class="legend-dot dot-correct"></span> Đáp án đúng</div>
+          </div>
+
+          <div class="palette-grid" id="paletteGrid">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <div class="sidebar-footer-action">
+            <button type="button" class="btn btn-primary btn-block" id="btnSidebarSubmit">Nộp bài</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+  </main>
+
+  <!-- Floating Mobile Palette Button -->
+  <button type="button" class="btn-mobile-palette mobile-only" id="btnMobilePalette" aria-label="Mở bảng câu hỏi">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7"></rect>
+      <rect x="14" y="3" width="7" height="7"></rect>
+      <rect x="14" y="14" width="7" height="7"></rect>
+      <rect x="3" y="14" width="7" height="7"></rect>
+    </svg>
+    <span>Bảng câu hỏi</span>
+    <span class="badge" id="mobileProgressBadge">0/20</span>
+  </button>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- ==================== MODAL: SETTINGS & FILTERS ==================== -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-box" style="max-width: 540px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Cài Đặt Chế Độ &amp; Bộ Lọc</h2>
+        <button type="button" class="btn-close" data-close-modal="settingsModal">&times;</button>
+      </div>
+
+      <div class="settings-form">
+        <div class="form-row">
+          <label class="form-label">Chế độ làm bài</label>
+          <div class="btn-toggle-group" style="width: 100%; display: flex;">
+            <button type="button" class="btn-toggle active" id="btnModePractice" data-mode="practice" style="flex: 1;">Ôn tập (Xem giải thích ngay)</button>
+            <button type="button" class="btn-toggle" id="btnModeExam" data-mode="exam" style="flex: 1;">Thi thử (Nộp bài mới chấm)</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label" for="selectTopic">Lọc theo chuyên đề (khi làm đề tổng hợp)</label>
+          <select id="selectTopic" class="select-custom" style="width: 100%;">
+            <option value="all">Tất cả chuyên đề</option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            <label class="form-label" for="selectCount">Số câu mỗi đề tổng hợp</label>
+            <select id="selectCount" class="select-custom" style="width: 100%;">
+              <option value="10">10 câu</option>
+              <option value="20" selected>20 câu</option>
+              <option value="30">30 câu</option>
+              <option value="40">40 câu</option>
+              <option value="all">Tất cả câu</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="selectDifficulty">Độ khó</label>
+            <select id="selectDifficulty" class="select-custom" style="width: 100%;">
+              <option value="all">Tất cả</option>
+              <option value="Cơ bản">Cơ bản</option>
+              <option value="Trung bình">Trung bình</option>
+              <option value="Nâng cao">Nâng cao</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-checks">
+          <label class="check-label"><input type="checkbox" id="chkShuffleQ" checked /> Đảo thứ tự câu hỏi</label>
+          <label class="check-label"><input type="checkbox" id="chkShuffleOpt" checked /> Đảo đáp án A, B, C, D</label>
+        </div>
+
+        <div class="shortcut-box">
+          <strong>Phím tắt (chế độ Từng câu):</strong>
+          <kbd class="kbd">1</kbd>-<kbd class="kbd">4</kbd> hoặc <kbd class="kbd">A</kbd>-<kbd class="kbd">D</kbd> chọn •
+          <kbd class="kbd">&larr;</kbd><kbd class="kbd">&rarr;</kbd> chuyển câu •
+          <kbd class="kbd">F</kbd> đánh dấu
+        </div>
+      </div>
+
+      <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; gap: 0.5rem;">
+        <button type="button" class="btn btn-secondary hidden" id="btnClearWrong">Xóa câu hay sai</button>
+        <div style="display: flex; gap: 0.5rem; margin-left: auto;">
+          <button type="button" class="btn btn-secondary" data-close-modal="settingsModal">Đóng</button>
+          <button type="button" class="btn btn-primary" id="btnApplySettings">Áp dụng &amp; Tạo đề</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORT JSON ==================== -->
+  <div class="modal-overlay" id="importModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">Thêm Câu Hỏi (Import JSON)</h2>
+        <button type="button" class="btn-close" data-close-modal="importModal">&times;</button>
+      </div>
+
+      <div class="prompt-banner">
+        <div>
+          <strong>Sinh thêm 20–50 câu hỏi bằng AI:</strong> Copy prompt chuẩn CT176, dán vào ChatGPT/Gemini rồi dán JSON kết quả vào ô dưới.
+        </div>
+        <button type="button" class="btn btn-primary" id="btnCopyPrompt" style="flex-shrink: 0; padding: 0.5rem 0.9rem; font-size: 0.84rem;">
+          Copy Prompt AI
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; font-size: 0.84rem;">
+        <span style="font-weight: 600; color: var(--text-muted);">Dán JSON (`[...]` hoặc `{ contexts, questions }`):</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn-subtle" id="btnLoadSampleJson">Điền JSON mẫu</button>
+          <label class="btn-subtle" style="cursor: pointer;">
+            Tải file .json
+            <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <textarea id="importJsonInput" class="json-textarea" placeholder='{ "contexts": [...], "questions": [...] }'></textarea>
+      <div id="importFeedback" class="answer-feedback hidden" style="margin-top: 0.75rem;"></div>
+
+      <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+        <div style="font-size: 0.82rem; color: var(--text-muted);">
+          <span id="customBankStatus">Đang có 0 câu tùy chỉnh.</span>
+          <button type="button" id="btnClearCustomBank" class="btn-subtle hidden" style="margin-left: 0.4rem; color: var(--danger);">Xóa câu tùy chỉnh</button>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-secondary" data-close-modal="importModal">Đóng</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmImport">Nhập câu hỏi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HISTORY (Exact XHH Style) ==================== -->
+  <div class="modal-overlay" id="historyModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">Lịch Sử Làm Bài</h2>
+        <button type="button" class="btn-close" data-close-modal="historyModal">&times;</button>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+        Kết quả điểm thi các lần làm bài gần đây:
+      </p>
+      <div style="overflow-x: auto;">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Thời gian</th>
+              <th>Bộ đề</th>
+              <th>Điểm số</th>
+              <th>Số câu đúng</th>
+              <th>Thời lượng</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top: 1.25rem; display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary" id="btnClearHistory">Xóa lịch sử</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <p>Hệ thống Ôn thi Trắc nghiệm Lập trình Hướng đối tượng với Java (CT176)</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/questions-decuong.js"></script>
+  <script src="js/questions-cbcc.js"></script>
+  <script src="js/data-theory.js"></script>
+  <script src="js/data-casestudy.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
