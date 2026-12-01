@@ -89,6 +89,7 @@ CHỈ trả về DUY NHẤT một khối JSON hợp lệ (không thêm văn bả
     shuffleQ: true,
     shuffleOpt: true,
     deckListCollapsed: false,
+    lastSessionIds: new Set(),
 
     session: null,
   };
@@ -110,13 +111,57 @@ CHỈ trả về DUY NHẤT một khối JSON hợp lệ (không thêm văn bả
     return escapeHtml(text).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
   }
 
+  function randomInt(maxExclusive) {
+    if (maxExclusive <= 1) return 0;
+    if (window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+      let val;
+      do {
+        window.crypto.getRandomValues(buf);
+        val = buf[0];
+      } while (val >= limit);
+      return val % maxExclusive;
+    }
+    return Math.floor(Math.random() * maxExclusive);
+  }
+
   function shuffleArray(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = randomInt(i + 1);
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+  }
+
+  function hasFixedOptionOrder(options) {
+    return options.some((o) =>
+      /\b(cả\s+[a-d]\s+và\s+[a-d]|cả\s+hai|tất\s+cả\s+(đều|các\s+đáp\s+án)|không\s+(có\s+)?(câu|đáp\s+án)\s+nào)\b/i.test(o)
+    );
+  }
+
+  function remapExplanationLetters(text, origToNew) {
+    if (!text) return '';
+    // Split by inline code backticks so Java identifiers inside `...` are never modified
+    const parts = String(text).split(/(`[^`]*`)/g);
+    const mapLetter = (ch) => origToNew[ch] || ch;
+
+    return parts
+      .map((part, idx) => {
+        if (idx % 2 === 1) return part; // inside backticks
+        return part
+          .replace(/(Đáp án\s+)([A-D])\b/g, (_, pre, l) => pre + mapLetter(l))
+          .replace(/(•\s*)([A-D])((?:\s*(?:,|và|lẫn)\s*[A-D])*)(?=\s|\.|,|:|$)/g, (_, bullet, first, rest) => {
+            const remappedRest = rest.replace(/[A-D]/g, (l) => mapLetter(l));
+            return bullet + mapLetter(first) + remappedRest;
+          })
+          .replace(/(^|[.\n]\s*)([A-D])((?:\s*(?:,|và)\s*[A-D])*)(?=\s+(?:đúng|sai|hợp lệ|vi phạm|gây|bị|tính|không|chỉ|vượt|gọi|ép|nhầm|ngược|đều))/g, (_, pre, first, rest) => {
+            const remappedRest = rest.replace(/[A-D]/g, (l) => mapLetter(l));
+            return pre + mapLetter(first) + remappedRest;
+          });
+      })
+      .join('');
   }
 
   function formatDuration(sec) {
@@ -400,17 +445,50 @@ CHỈ trả về DUY NHẤT một khối JSON hợp lệ (không thêm văn bả
   function startSession(rawPool, { deckId, title, sharedContextId = null, ignoreLimit = false, forceMode = state.mode } = {}) {
     stopTimer();
 
-    let list = state.shuffleQ ? shuffleArray(rawPool) : [...rawPool];
-    if (!ignoreLimit && state.questionCount !== 'all') {
-      const lim = Number(state.questionCount);
-      if (lim > 0 && list.length > lim) list = list.slice(0, lim);
+    let list;
+    if (state.shuffleQ) {
+      if (!ignoreLimit && state.questionCount !== 'all') {
+        const lim = Number(state.questionCount);
+        if (lim > 0 && rawPool.length > lim) {
+          // Prioritize unseen questions from the previous session so retakes feel genuinely fresh
+          const fresh = shuffleArray(rawPool.filter((q) => !state.lastSessionIds.has(q.id)));
+          const seen = shuffleArray(rawPool.filter((q) => state.lastSessionIds.has(q.id)));
+          list = [...fresh, ...seen].slice(0, lim);
+          list = shuffleArray(list);
+        } else {
+          list = shuffleArray(rawPool);
+        }
+      } else {
+        list = shuffleArray(rawPool);
+      }
+    } else {
+      list = [...rawPool];
+      if (!ignoreLimit && state.questionCount !== 'all') {
+        const lim = Number(state.questionCount);
+        if (lim > 0 && list.length > lim) list = list.slice(0, lim);
+      }
     }
 
+    state.lastSessionIds = new Set(list.map((q) => q.id));
+
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
     const questions = list.map((q) => {
-      const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctIndex }));
-      const finalOpts = state.shuffleOpt ? shuffleArray(indexed) : indexed;
+      const indexed = q.options.map((text, idx) => ({ text, origIdx: idx, isCorrect: idx === q.correctIndex }));
+      const shouldShuffleOpts = state.shuffleOpt && !hasFixedOptionOrder(q.options);
+      const finalOpts = shouldShuffleOpts ? shuffleArray(indexed) : indexed;
+
+      let explanation = q.explanation;
+      if (shouldShuffleOpts) {
+        const origToNew = {};
+        finalOpts.forEach((opt, newIdx) => {
+          origToNew[letters[opt.origIdx]] = letters[newIdx];
+        });
+        explanation = remapExplanationLetters(q.explanation, origToNew);
+      }
+
       return {
         ...q,
+        explanation,
         shuffledOptions: finalOpts.map((o) => o.text),
         shuffledCorrectIndex: finalOpts.findIndex((o) => o.isCorrect),
       };
@@ -1116,6 +1194,14 @@ CHỈ trả về DUY NHẤT một khối JSON hợp lệ (không thêm văn bả
       $('btnToggleDeckList').textContent = state.deckListCollapsed ? 'Mở rộng' : 'Thu gọn';
     });
     $('btnWrongDeck').addEventListener('click', () => launchDeck('wrong'));
+
+    // Quick Shuffle button on exam bar
+    $('btnQuickShuffle').addEventListener('click', () => {
+      state.shuffleQ = true;
+      if ($('chkShuffleQ')) $('chkShuffleQ').checked = true;
+      launchDeck(state.activeDeckId);
+      showToast('Đã đảo ngẫu nhiên đề và đáp án!', 'success');
+    });
 
     // View mode toggle (Danh sách / Từng câu - Exact XHH!)
     $('btnViewList').addEventListener('click', () => {
